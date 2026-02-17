@@ -1,6 +1,6 @@
 {
   "name": "universal-db-switcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A universal database switching and migration tool for MongoDB, MySQL, PostgreSQL, and SQLite",
   "type": "module",
   "main": "dist/index.js",

@@ -10,6 +10,15 @@ A universal database switching and migration tool that supports MongoDB, MySQL, 
 - **Migrate** data with configurable batch size
 - **CLI** tool for command-line migrations
 
+### v1.1 Enhancements
+
+- **Nested Object Flattening** – MongoDB nested objects → flat SQL columns (`profile.age` → `profile_age`)
+- **Array Handling** – Arrays stored as JSON in SQL (JSON type when supported, else TEXT)
+- **Schema Detection** – Scans first 100 documents to detect all possible fields
+- **Improved Type Mapping** – Mongo types mapped to appropriate SQL (BIGINT, DOUBLE, JSON, etc.)
+- **Data Transformation Pipeline** – Flatten + array serialization before insertion
+- **Report Generator** – Migration reports with statistics
+
 ## Installation
 
 ```bash
@@ -59,6 +68,11 @@ npx udb-switch migrate -s mysql -t mongodb --schema-only \
 
 # Extract schema to file
 npx udb-switch schema -t mysql --uri "mysql://user:pass@localhost/db" -o schema.json
+
+# Migrate from MongoDB to MySQL (with flatten + array→JSON transform)
+npx udb-switch migrate -s mongodb -t mysql --report \
+  --source-uri "mongodb://localhost:27017/source" \
+  --target-uri "mysql://root:pass@localhost/target"
 ```
 
 ## Supported Databases
@@ -74,15 +88,23 @@ npx udb-switch schema -t mysql --uri "mysql://user:pass@localhost/db" -o schema.
 
 ### switchDB(sourceConfig, targetConfig, options?)
 
-Migrates data from source to target database.
+Migrates data from source to target database. Options: `batchSize`, `schemaOnly`, `skipSchemaCreation`, `skipTransformation`, `tables`.
 
 ### extractSchema(config)
 
-Extracts schema from a database.
+Extracts schema from a database. For MongoDB, scans first 100 documents.
 
-### runQuery(config, query, params?)
+### transformDocuments(docs, options?)
 
-Runs a raw query against a database.
+Transformation pipeline: flatten nested objects, convert arrays to JSON.
+
+### detectSchema(documents, options?)
+
+Detect schema from document sample. Options: `sampleSize` (default 100), `separator`.
+
+### generateReport(result, options?)
+
+Generate migration report from MigrationResult.
 
 ### createAdapter(config)
 

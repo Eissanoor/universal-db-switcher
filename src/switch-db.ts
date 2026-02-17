@@ -67,6 +67,7 @@ export async function switchDB(
     const migrationResult = await engine.migrate({
       batchSize: options.batchSize,
       skipSchemaCreation: options.skipSchemaCreation,
+      skipTransformation: options.skipTransformation,
       tables: options.tables,
     });
 

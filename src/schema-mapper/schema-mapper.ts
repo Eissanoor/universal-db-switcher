@@ -1,6 +1,7 @@
 /**
  * Universal DB Switcher - Schema Mapper
  * Converts schemas between different database formats
+ * v1.1: Improved Mongo-to-SQL type mapping, array→JSON, flattened fields
  */
 
 import type {
@@ -29,7 +30,7 @@ export function convertSchema(
     return relationalToMongo(sourceSchema as TableSchema[]);
   }
 
-  if (['mysql', 'postgresql', 'sqlite'].includes(sourceType) && 
+  if (['mysql', 'postgresql', 'sqlite'].includes(sourceType) &&
       ['mysql', 'postgresql', 'sqlite'].includes(targetType)) {
     return convertRelationalSchema(
       sourceSchema as TableSchema[],
@@ -41,6 +42,23 @@ export function convertSchema(
   throw new SchemaError(
     `Schema conversion from ${sourceType} to ${targetType} not supported`
   );
+}
+
+/**
+ * Improved Mongo type to SQL type mapping
+ */
+function mongoTypeToSql(mongoType: string): string {
+  const map: Record<string, string> = {
+    string: 'VARCHAR(500)',
+    number: 'DOUBLE',
+    integer: 'BIGINT',
+    boolean: 'BOOLEAN',
+    date: 'DATETIME',
+    object: 'JSON',
+    array: 'JSON',
+    null: 'VARCHAR(500)',
+  };
+  return map[mongoType] ?? 'TEXT';
 }
 
 function mongoToRelational(collections: CollectionSchema[]): TableSchema[] {
@@ -86,20 +104,6 @@ function sanitizeColumnName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_]/g, '_');
 }
 
-function mongoTypeToSql(mongoType: string): string {
-  const map: Record<string, string> = {
-    string: 'VARCHAR(255)',
-    number: 'DECIMAL(20, 6)',
-    integer: 'INTEGER',
-    boolean: 'BOOLEAN',
-    date: 'DATETIME',
-    object: 'JSON',
-    array: 'JSON',
-    null: 'VARCHAR(255)',
-  };
-  return map[mongoType] ?? 'TEXT';
-}
-
 function sqlTypeToMongo(sqlType: string): string {
   const lower = sqlType.toLowerCase();
   if (lower.includes('int')) return 'integer';
@@ -120,6 +124,9 @@ function normalizeSqlType(type: string, target: DatabaseType): string {
   if (target === 'postgresql') {
     if (lower.includes('auto_increment')) return 'SERIAL';
     if (lower.includes('json')) return 'JSONB';
+  }
+  if (target === 'sqlite') {
+    if (lower.includes('json')) return 'TEXT';
   }
   return type;
 }

@@ -224,6 +224,7 @@ export class MySQLAdapter extends BaseAdapter {
 
   private toMySQLType(type: string): string {
     const lower = type.toLowerCase();
+    if (lower.includes('bigint')) return 'BIGINT';
     if (lower.includes('int') || lower === 'integer') return 'INT';
     if (lower.includes('varchar')) return type;
     if (lower.includes('decimal') || lower.includes('float') || lower.includes('double')) return type;

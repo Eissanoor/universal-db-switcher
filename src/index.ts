@@ -18,6 +18,25 @@ export type { MigrationOptions, MigrationResult } from './migration/migration-en
 
 export { convertSchema } from './schema-mapper/schema-mapper.js';
 
+export {
+  flatten,
+  flattenDocuments,
+  transformDocuments,
+  transformDocument,
+  handleArraysInDocuments,
+} from './transformers/index.js';
+export type { FlattenOptions, ArrayHandlerOptions, TransformPipelineOptions } from './transformers/index.js';
+
+export { detectSchema, detectedSchemaToCollectionSchema } from './type-detector/index.js';
+export type { TypeDetectorOptions } from './type-detector/index.js';
+
+export {
+  generateReport,
+  formatReport,
+  formatReportJson,
+} from './report-generator/index.js';
+export type { MigrationReport, ReportSummary, ReportDetails, TableReport } from './report-generator/index.js';
+
 export type {
   ConnectionConfig,
   DatabaseType,

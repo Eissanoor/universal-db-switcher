@@ -6,7 +6,7 @@
 
 import { program } from 'commander';
 import chalk from 'chalk';
-import { switchDB, extractSchema } from '../index.js';
+import { switchDB, extractSchema, generateReport, formatReport } from '../index.js';
 import type { ConnectionConfig, DatabaseType } from '../core/types.js';
 
 const DB_TYPES: DatabaseType[] = ['mongodb', 'mysql', 'postgresql', 'sqlite'];
@@ -54,7 +54,7 @@ function buildConfig(type: DatabaseType, options: Record<string, string | undefi
 program
   .name('udb-switch')
   .description('Universal Database Switcher - Migrate between MongoDB, MySQL, PostgreSQL, and SQLite')
-  .version('1.0.0');
+  .version('1.1.0');
 
 program
   .command('migrate')
@@ -76,6 +76,8 @@ program
   .option('-b, --batch-size <n>', 'Batch size for migration', '1000')
   .option('--tables <names>', 'Comma-separated table/collection names to migrate')
   .option('--schema-only', 'Only extract and convert schema, no data migration')
+  .option('--skip-transformation', 'Disable flatten/array transform for Mongo→SQL')
+  .option('--report', 'Output migration report')
   .action(async (options) => {
     try {
       const sourceConfig = options.sourceUri
@@ -103,11 +105,14 @@ program
       console.log(chalk.blue('Starting migration...'));
       console.log(chalk.gray(`Source: ${sourceConfig.type} | Target: ${targetConfig.type}`));
 
+      const start = Date.now();
       const result = await switchDB(sourceConfig, targetConfig, {
         batchSize: parseInt(options.batchSize, 10),
         schemaOnly: options.schemaOnly,
+        skipTransformation: options.skipTransformation,
         tables: options.tables?.split(',').map((s: string) => s.trim()),
       });
+      const durationMs = Date.now() - start;
 
       if (result.success) {
         console.log(chalk.green('Migration completed successfully!'));
@@ -117,6 +122,10 @@ program
         }
         if (result.schemaExtracted && options.schemaOnly) {
           console.log(chalk.gray('Schema extracted and converted (--schema-only)'));
+        }
+        if (options.report && result.migration) {
+          const report = generateReport(result.migration, { durationMs });
+          console.log('\n' + formatReport(report));
         }
       } else {
         console.error(chalk.red('Migration failed!'));

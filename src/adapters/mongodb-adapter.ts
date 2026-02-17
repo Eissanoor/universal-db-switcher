@@ -1,5 +1,6 @@
 /**
  * Universal DB Switcher - MongoDB Adapter
+ * v1.1: Schema detection scans first 100 documents for all possible fields
  */
 
 import { MongoClient, Db } from 'mongodb';
@@ -11,6 +12,7 @@ import type {
   QueryResult,
 } from '../core/types.js';
 import { ConnectionError, SchemaError } from '../core/types.js';
+import { detectSchema, detectedSchemaToCollectionSchema } from '../type-detector/index.js';
 
 export class MongoAdapter extends BaseAdapter {
   private client!: MongoClient;
@@ -70,16 +72,15 @@ export class MongoAdapter extends BaseAdapter {
 
       for (const col of collections) {
         const collection = this.db.collection(col.name);
-        const sample = await collection.findOne();
-
-        const fields: Record<string, string> = sample
-          ? this.inferSchemaFromDocument(sample as Record<string, unknown>)
-          : {};
-
-        schemas.push({
-          name: col.name,
-          fields,
+        const docs = await collection.find({}).limit(100).toArray();
+        const documents = docs.map((d) => {
+          const { _id, ...rest } = d as Record<string, unknown>;
+          return { id: String(_id), ...rest };
         });
+
+        const detected = detectSchema(documents, { sampleSize: 100 });
+        const schema = detectedSchemaToCollectionSchema(col.name, detected);
+        schemas.push(schema);
       }
 
       return schemas;
@@ -89,23 +90,6 @@ export class MongoAdapter extends BaseAdapter {
         error
       );
     }
-  }
-
-  private inferSchemaFromDocument(doc: Record<string, unknown>): Record<string, string> {
-    const fields: Record<string, string> = {};
-    for (const [key, value] of Object.entries(doc)) {
-      if (key === '_id') continue;
-      fields[key] = this.getMongoType(value);
-    }
-    return fields;
-  }
-
-  private getMongoType(value: unknown): string {
-    if (value === null) return 'null';
-    if (Array.isArray(value)) return 'array';
-    if (value instanceof Date) return 'date';
-    if (typeof value === 'object') return 'object';
-    return typeof value;
   }
 
   async fetchData(

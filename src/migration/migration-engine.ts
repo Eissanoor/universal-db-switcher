@@ -1,5 +1,6 @@
 /**
  * Universal DB Switcher - Migration Engine
+ * v1.1: Data transformation pipeline (flatten nested objects, array→JSON)
  */
 
 import type { IDatabaseAdapter } from '../core/base-adapter.js';
@@ -10,12 +11,14 @@ import type {
   CollectionSchema,
 } from '../core/types.js';
 import { convertSchema } from '../schema-mapper/schema-mapper.js';
-import { MigrationError } from '../core/types.js';
+import { transformDocuments } from '../transformers/index.js';
 
 export interface MigrationOptions {
   batchSize?: number;
   skipSchemaCreation?: boolean;
   tables?: string[];
+  /** Disable transformation pipeline for Mongo→SQL (default: false) */
+  skipTransformation?: boolean;
 }
 
 export interface MigrationResult {
@@ -136,12 +139,23 @@ export class MigrationEngine {
     }
 
     while (true) {
-      const data = await this.sourceAdapter.fetchData(entityName, {
+      let data = await this.sourceAdapter.fetchData(entityName, {
         limit: batchSize,
         offset,
       });
 
       if (data.length === 0) break;
+
+      if (
+        !options.skipTransformation &&
+        this.sourceType === 'mongodb' &&
+        this.targetType !== 'mongodb'
+      ) {
+        data = transformDocuments(data, {
+          flatten: { separator: '_', maxDepth: 10 },
+          arrayHandler: { stringify: true },
+        });
+      }
 
       const inserted = await this.targetAdapter.insertData(
         targetEntityName,
