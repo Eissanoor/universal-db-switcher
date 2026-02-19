@@ -169,6 +169,29 @@ export class MongoAdapter extends BaseAdapter {
     }
   }
 
+  /**
+   * Get indexes for a collection (v2.0)
+   */
+  async getIndexes(collectionName: string): Promise<unknown[]> {
+    this.ensureConnected();
+    try {
+      const collection = this.db.collection(collectionName);
+      const indexes = await collection.indexes();
+      return indexes.map((idx) => ({
+        name: idx.name,
+        key: idx.key,
+        unique: idx.unique,
+        sparse: idx.sparse,
+        background: idx.background,
+      }));
+    } catch (error) {
+      throw new SchemaError(
+        `Failed to get indexes for ${collectionName}: ${(error as Error).message}`,
+        error
+      );
+    }
+  }
+
   private ensureConnected(): void {
     if (!this._connected || !this.client) {
       throw new ConnectionError('Not connected to MongoDB');

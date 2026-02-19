@@ -68,6 +68,13 @@ export async function switchDB(
       batchSize: options.batchSize,
       skipSchemaCreation: options.skipSchemaCreation,
       skipTransformation: options.skipTransformation,
+      detectRelationships: options.detectRelationships,
+      generateJoinTables: options.generateJoinTables,
+      migrateIndexes: options.migrateIndexes,
+      applyConstraints: options.applyConstraints,
+      incremental: options.incremental,
+      changeField: options.changeField,
+      lastSyncTimestamp: options.lastSyncTimestamp,
       tables: options.tables,
     });
 

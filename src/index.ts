@@ -37,6 +37,38 @@ export {
 } from './report-generator/index.js';
 export type { MigrationReport, ReportSummary, ReportDetails, TableReport } from './report-generator/index.js';
 
+// v2.0: Enterprise features
+export {
+  detectRelationships,
+  generateForeignKeySQL,
+} from './relation-detector/index.js';
+export type { Relationship, RelationshipDetectionOptions } from './relation-detector/index.js';
+
+export {
+  generateJoinTables,
+  extractArrayFields,
+  removeArrayFields,
+  generateJoinTableData,
+} from './join-table-generator/index.js';
+export type { ArrayField, JoinTable } from './join-table-generator/index.js';
+
+export {
+  convertMongoIndexes,
+  generateIndexSQL,
+  addIndexesToSchema,
+} from './index-migrator/index.js';
+export type { IndexDefinition, MongoIndex } from './index-migrator/index.js';
+
+export {
+  mapConstraints,
+  applyRequiredConstraints,
+  generateCheckConstraint,
+} from './constraint-mapper/index.js';
+export type { ConstraintMapping } from './constraint-mapper/index.js';
+
+export { SyncEngine } from './sync-engine/index.js';
+export type { SyncOptions, SyncStatus } from './sync-engine/index.js';
+
 export type {
   ConnectionConfig,
   DatabaseType,

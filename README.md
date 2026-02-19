@@ -10,6 +10,15 @@ A universal database switching and migration tool that supports MongoDB, MySQL, 
 - **Migrate** data with configurable batch size
 - **CLI** tool for command-line migrations
 
+### v2.0 Enterprise Features
+
+- **Relationship Detection** – Automatically detect foreign keys using field name heuristics (`userId` → `users.id`)
+- **Join Table Generation** – Convert arrays of objects into normalized SQL join tables
+- **Index Migration** – Migrate MongoDB indexes to SQL indexes
+- **Constraint Mapping** – Map required fields → NOT NULL, unique → UNIQUE constraints
+- **Incremental Migration** – Migrate only new/updated records since last sync
+- **Live Sync Mode** – Keep source and target databases synchronized in real-time
+
 ### v1.1 Enhancements
 
 - **Nested Object Flattening** – MongoDB nested objects → flat SQL columns (`profile.age` → `profile_age`)
@@ -73,6 +82,11 @@ npx udb-switch schema -t mysql --uri "mysql://user:pass@localhost/db" -o schema.
 npx udb-switch migrate -s mongodb -t mysql --report \
   --source-uri "mongodb://localhost:27017/source" \
   --target-uri "mysql://root:pass@localhost/target"
+
+# Incremental migration (only new records)
+npx udb-switch migrate -s mongodb -t mysql --incremental \
+  --change-field "updatedAt" \
+  --last-sync "2024-01-01T00:00:00Z"
 ```
 
 ## Supported Databases
@@ -88,7 +102,55 @@ npx udb-switch migrate -s mongodb -t mysql --report \
 
 ### switchDB(sourceConfig, targetConfig, options?)
 
-Migrates data from source to target database. Options: `batchSize`, `schemaOnly`, `skipSchemaCreation`, `skipTransformation`, `tables`.
+Migrates data from source to target database.
+
+**Options:**
+- `batchSize` - Batch size for migration (default: 1000)
+- `schemaOnly` - Only extract schema, don't migrate data
+- `skipSchemaCreation` - Skip table creation
+- `skipTransformation` - Disable flatten/array transform
+- `detectRelationships` - Detect foreign keys (default: true)
+- `generateJoinTables` - Convert arrays to join tables (default: true)
+- `migrateIndexes` - Migrate indexes (default: true)
+- `applyConstraints` - Apply NOT NULL/UNIQUE (default: true)
+- `incremental` - Only migrate new/updated records
+- `changeField` - Field to track for incremental migration
+- `lastSyncTimestamp` - Timestamp for incremental migration
+- `tables` - Filter specific tables/collections
+
+### SyncEngine
+
+Keep databases synchronized in real-time:
+
+```javascript
+import { SyncEngine } from 'universal-db-switch';
+
+const sync = new SyncEngine(sourceAdapter, targetAdapter, 'mongodb', 'mysql', {
+  interval: 5000, // Poll every 5 seconds
+  changeField: 'updatedAt',
+});
+
+await sync.start();
+// ... later
+sync.stop();
+const status = sync.getStatus();
+```
+
+### detectRelationships(schema, options?)
+
+Detect foreign key relationships using heuristics.
+
+### generateJoinTables(parentTable, arrayFields)
+
+Generate join table schemas from array fields.
+
+### convertMongoIndexes(mongoIndexes, tableName)
+
+Convert MongoDB indexes to SQL index definitions.
+
+### mapConstraints(sourceSchema, targetType)
+
+Map MongoDB constraints to SQL constraints.
 
 ### extractSchema(config)
 
