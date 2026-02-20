@@ -1,54 +1,25 @@
 {
-  "name": "universal-db-switcher",
+  "name": "universal-db-switcher-monorepo",
   "version": "2.0.0",
-  "description": "A universal database switching and migration tool for MongoDB, MySQL, PostgreSQL, and SQLite",
-  "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    },
-    "./cli": {
-      "import": "./dist/cli/index.js",
-      "types": "./dist/cli/index.d.ts"
-    }
-  },
-  "bin": {
-    "udb-switch": "./dist/cli/cli.js"
-  },
-  "files": [
-    "dist",
-    "README.md"
+  "private": true,
+  "description": "Universal Database Switcher - Monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "build": "tsc",
-    "prepublishOnly": "npm run build"
+    "build": "npm run build --workspaces",
+    "build:core": "npm run build --workspace=packages/core-engine",
+    "build:dashboard": "npm run build --workspace=apps/dashboard",
+    "build:api": "npm run build --workspace=apps/api-server",
+    "dev:dashboard": "npm run dev --workspace=apps/dashboard",
+    "dev:api": "npm run dev --workspace=apps/api-server",
+    "clean": "npm run clean --workspaces --if-present"
   },
-  "keywords": [
-    "database",
-    "migration",
-    "mongodb",
-    "mysql",
-    "postgresql",
-    "sqlite",
-    "schema",
-    "adapter"
-  ],
-  "author": "",
-  "license": "MIT",
   "engines": {
     "node": ">=18.0.0"
   },
-  "dependencies": {
-    "mongodb": "^6.3.0",
-    "mysql2": "^3.6.5",
-    "commander": "^11.1.0",
-    "chalk": "^5.3.0"
-  },
   "devDependencies": {
-    "@types/node": "^20.10.0",
     "typescript": "^5.3.3"
   }
 }
