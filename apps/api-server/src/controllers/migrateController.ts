@@ -7,6 +7,7 @@ import {
   type MigrationOptions,
   type MigrationResult,
 } from '@universal-db-switcher/core-engine';
+import { emitMigrationProgress } from '../socket.js';
 
 type JobStatus = 'queued' | 'running' | 'completed' | 'failed';
 
@@ -86,6 +87,7 @@ async function runMigration(
     job.status = 'running';
     job.progress = 10;
     job.startedAt = new Date().toISOString();
+    emitMigrationProgress(jobId, 'connecting', 10, 'Connecting to source and target databases');
 
     const sourceAdapter = createAdapter(sourceConfig);
     const targetAdapter = createAdapter(targetConfig);
@@ -97,12 +99,19 @@ async function runMigration(
       targetConfig.type
     );
 
+    emitMigrationProgress(jobId, 'migrating', 30, 'Running migration');
     const migrationResult = await engine.migrate(options ?? {});
 
     job.result = migrationResult;
     job.progress = 100;
     job.finishedAt = new Date().toISOString();
     job.status = migrationResult.success ? 'completed' : 'failed';
+
+    const finalStep = migrationResult.success ? 'completed' : 'failed';
+    const finalMessage = migrationResult.success
+      ? `Migrated ${migrationResult.rowsMigrated} rows across ${migrationResult.tablesProcessed.length} table(s)`
+      : migrationResult.errors.join('; ');
+    emitMigrationProgress(jobId, finalStep, 100, finalMessage);
 
     if (!migrationResult.success && migrationResult.errors.length > 0) {
       job.error = migrationResult.errors.join('; ');
@@ -111,6 +120,7 @@ async function runMigration(
     job.status = 'failed';
     job.error = (error as Error).message;
     job.finishedAt = new Date().toISOString();
+    emitMigrationProgress(jobId, 'failed', 100, (error as Error).message);
   }
 }
 

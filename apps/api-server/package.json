@@ -14,7 +14,8 @@
   "dependencies": {
     "@universal-db-switcher/core-engine": "*",
     "express": "^4.18.2",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "socket.io": "^4.7.2"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",

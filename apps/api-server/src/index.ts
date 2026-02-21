@@ -1,13 +1,15 @@
 /**
  * Universal DB Switcher - API Server
- * Express backend using core-engine
+ * Express backend using core-engine + Socket.IO for migration progress
  */
 
+import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import { extractSchema } from '@universal-db-switcher/core-engine';
 import type { ConnectionConfig } from '@universal-db-switcher/core-engine';
 import migrateRouter from './routes/migrate.js';
+import { initSocketServer } from './socket.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -34,6 +36,9 @@ app.post('/api/schema', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+const httpServer = http.createServer(app);
+initSocketServer(httpServer);
+
+httpServer.listen(PORT, () => {
   console.log(`API Server running on http://localhost:${PORT}`);
 });
