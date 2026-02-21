@@ -43,7 +43,7 @@ export function generateJoinTables(
       },
       {
         name: `${parentTable}_id`,
-        type: 'BIGINT',
+        type: 'VARCHAR(24)',
         nullable: false,
       },
     ];

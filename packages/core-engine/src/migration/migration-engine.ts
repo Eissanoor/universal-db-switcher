@@ -42,6 +42,8 @@ export interface MigrationOptions {
   changeField?: string;
   /** Last sync timestamp for incremental migration */
   lastSyncTimestamp?: Date;
+  /** Ignore duplicate key errors (MySQL: INSERT IGNORE). Default true. */
+  ignoreDuplicates?: boolean;
 }
 
 export interface MigrationResult {
@@ -265,7 +267,7 @@ export class MigrationEngine {
               if (matchingField) {
                 const parentId = doc.id || doc._id || doc[`${targetEntityName}_id`];
                 const joinData = generateJoinTableData(parentId, matchingField);
-                await this.targetAdapter.insertData(joinTable.name, joinData);
+                await this.targetAdapter.insertData(joinTable.name, joinData, targetSchema as SchemaDefinition, { ignoreDuplicates: options.ignoreDuplicates !== false });
               }
             }
 
@@ -291,7 +293,8 @@ export class MigrationEngine {
       const inserted = await this.targetAdapter.insertData(
         targetEntityName,
         data,
-        targetSchema
+        targetSchema,
+        { ignoreDuplicates: options.ignoreDuplicates !== false }
       );
 
       totalMigrated += inserted;

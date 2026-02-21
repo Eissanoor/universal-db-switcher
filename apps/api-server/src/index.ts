@@ -27,14 +27,31 @@ app.use('/api', migrateRouter);
 app.post('/api/schema', async (req, res) => {
   try {
     const { config } = req.body;
+    if (!config || !config.type) {
+      res.status(400).json({ error: 'Body must include config with type' });
+      return;
+    }
     const schema = await extractSchema(config as ConnectionConfig);
-    res.json({ schema });
+    const database = config.database ?? getDatabaseFromConnectionConfig(config);
+    res.json({ database, schema });
   } catch (error) {
     res.status(500).json({
       error: (error as Error).message,
     });
   }
 });
+
+function getDatabaseFromConnectionConfig(config: ConnectionConfig): string | undefined {
+  const cs = config.connectionString;
+  if (!cs) return undefined;
+  try {
+    const url = new URL(cs.replace(/^mongodb(\+srv)?:\/\//, 'https://'));
+    const path = url.pathname?.replace(/^\//, '') || '';
+    return path || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const httpServer = http.createServer(app);
 initSocketServer(httpServer);

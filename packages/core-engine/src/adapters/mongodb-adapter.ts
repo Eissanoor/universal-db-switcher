@@ -32,7 +32,8 @@ export class MongoAdapter extends BaseAdapter {
         this.buildConnectionString();
       this.client = new MongoClient(uri);
       await this.client.connect();
-      this.db = this.client.db(this.config.database ?? 'test');
+      const dbName = this.config.database ?? this.getDatabaseFromUri(uri);
+      this.db = this.client.db(dbName);
       this._connected = true;
     } catch (error) {
       this._connected = false;
@@ -40,6 +41,16 @@ export class MongoAdapter extends BaseAdapter {
         `Failed to connect to MongoDB: ${(error as Error).message}`,
         error
       );
+    }
+  }
+
+  private getDatabaseFromUri(uri: string): string {
+    try {
+      const url = new URL(uri.replace(/^mongodb(\+srv)?:\/\//, 'https://'));
+      const path = url.pathname?.replace(/^\//, '') || '';
+      return path || 'test';
+    } catch {
+      return 'test';
     }
   }
 
@@ -125,7 +136,8 @@ export class MongoAdapter extends BaseAdapter {
   async insertData(
     collectionName: string,
     data: Record<string, unknown>[],
-    _schema?: SchemaDefinition
+    _schema?: SchemaDefinition,
+    _options?: { ignoreDuplicates?: boolean }
   ): Promise<number> {
     this.ensureConnected();
     try {

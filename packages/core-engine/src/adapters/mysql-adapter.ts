@@ -164,22 +164,37 @@ export class MySQLAdapter extends BaseAdapter {
   async insertData(
     tableName: string,
     data: Record<string, unknown>[],
-    schema?: SchemaDefinition
+    schema?: SchemaDefinition,
+    options?: { ignoreDuplicates?: boolean }
   ): Promise<number> {
     this.ensureConnected();
     if (data.length === 0) return 0;
 
+    let tableColumns: string[] = [];
     try {
-      const columns = Object.keys(data[0]);
+      tableColumns = await this.getTableColumnNamesFromDb(tableName);
+    } catch {
+      tableColumns = this.getTableColumnNames(tableName, schema);
+    }
+    const useIgnore = options?.ignoreDuplicates === true;
+
+    const columns = tableColumns.length > 0
+      ? tableColumns
+      : Object.keys(data[0]);
+    if (columns.length === 0) return 0;
+
+    try {
       const placeholders = columns.map(() => '?').join(', ');
       const columnList = columns.map((c) => `\`${c}\``).join(', ');
-      const sql = `INSERT INTO \`${tableName}\` (${columnList}) VALUES (${placeholders})`;
+      const insertKeyword = useIgnore ? 'INSERT IGNORE' : 'INSERT';
+      const sql = `${insertKeyword} INTO \`${tableName}\` (${columnList}) VALUES (${placeholders})`;
 
       let inserted = 0;
       for (const row of data) {
-        const values = columns.map((c) => row[c]);
-        await this.connection.execute(sql, values);
-        inserted++;
+        const values = columns.map((c) => (row[c] !== undefined ? row[c] : null));
+        const [result] = await this.connection.execute<mysql.ResultSetHeader>(sql, values);
+        const affected = (result as mysql.ResultSetHeader)?.affectedRows ?? 1;
+        inserted += useIgnore ? (affected > 0 ? 1 : 0) : 1;
       }
       return inserted;
     } catch (error) {
@@ -188,6 +203,22 @@ export class MySQLAdapter extends BaseAdapter {
         error
       );
     }
+  }
+
+  private getTableColumnNames(tableName: string, schema?: SchemaDefinition): string[] {
+    if (!schema || !Array.isArray(schema) || schema.length === 0) return [];
+    const first = schema[0];
+    if (!('columns' in first)) return [];
+    const tables = schema as TableSchema[];
+    const table = tables.find((t) => t.name === tableName);
+    return table ? table.columns.map((c) => c.name) : [];
+  }
+
+  private async getTableColumnNamesFromDb(tableName: string): Promise<string[]> {
+    const [rows] = await this.connection.query<mysql.RowDataPacket[]>(
+      `DESCRIBE \`${tableName}\``
+    );
+    return rows.map((r) => r.Field as string);
   }
 
   async runQuery(query: string, params?: unknown[]): Promise<QueryResult> {

@@ -28,7 +28,8 @@ export interface IDatabaseAdapter {
   insertData(
     tableOrCollection: string,
     data: Record<string, unknown>[],
-    schema?: SchemaDefinition
+    schema?: SchemaDefinition,
+    options?: { ignoreDuplicates?: boolean }
   ): Promise<number>;
 
   /** Run a raw query (database-specific) */
@@ -56,7 +57,8 @@ export abstract class BaseAdapter implements IDatabaseAdapter {
   abstract insertData(
     tableOrCollection: string,
     data: Record<string, unknown>[],
-    schema?: SchemaDefinition
+    schema?: SchemaDefinition,
+    options?: { ignoreDuplicates?: boolean }
   ): Promise<number>;
   abstract runQuery(query: string, params?: unknown[]): Promise<QueryResult>;
 
